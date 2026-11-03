@@ -15,10 +15,15 @@ fi
 
 # ---- goenv: Go versions (installed by git clone in bootstrap) --------------
 export GOENV_ROOT="$HOME/.goenv"
+export GOENV_PATH_ORDER=front
 if [[ -d "$GOENV_ROOT/bin" ]]; then
   path_prepend "$GOENV_ROOT/bin"
   eval "$(goenv init -)"
-  [[ -n "$GOROOT" ]] && path_prepend "$GOROOT/bin"
+  # goenv init adds the shims only when PATH has none, so shims that a parent
+  # shell put at the end stay behind Homebrew's go. Move them to the front.
+  # Do not prepend $GOROOT/bin: it is fixed to the version of the folder where
+  # the shell started, and it hides the shims, which follow the current folder.
+  path=("$GOENV_ROOT/shims" ${path:#$GOENV_ROOT/shims})
   [[ -n "$GOPATH" ]] && path_append "$GOPATH/bin"
 fi
 
