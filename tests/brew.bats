@@ -15,10 +15,12 @@ load helpers
   # itself is declared and trusted.
   [[ "$output" == *"th-ch/youtube-music"* ]] || false
   [[ "$output" == *"youtube-music"* ]] || false
-  # fonts used by Zed (editors/zed/settings.json) and the p10k prompt
-  [[ "$output" == *"font-ubuntu"* ]] || false
-  [[ "$output" == *"font-jetbrains-mono"* ]] || false
-  [[ "$output" == *"font-jetbrains-mono-nerd-font"* ]] || false
+  # fonts used by Zed (editors/zed/settings.json) and the p10k prompt.
+  # grep -x matches whole lines only: font-jetbrains-mono must not match
+  # font-jetbrains-mono-nerd-font.
+  grep -qx font-ubuntu <<<"$output"
+  grep -qx font-jetbrains-mono <<<"$output"
+  grep -qx font-jetbrains-mono-nerd-font <<<"$output"
 }
 
 @test "Brewfile.extra parses" {

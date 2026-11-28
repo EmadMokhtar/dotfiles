@@ -44,21 +44,53 @@ setup() { make_sandbox; }
   [ "$(printf '%s\n' "$output" | grep -c '\.docker/bin$')" -eq 1 ]
 }
 
-@test "goenv init runs with GOENV_PATH_ORDER=front" {
-  # Homebrew installs its own go (golangci-lint needs it). goenv must put its
-  # shims before /opt/homebrew/bin, or the Homebrew go wins and goenv warns.
-  # The fake goenv prints the value that its init code would see.
-  mkdir -p "$HOME/.goenv/bin"
+# fake_goenv — a fake goenv in $HOME/.goenv. Its `init -` output prints the
+# GOENV_PATH_ORDER value it sees, then changes PATH the same way the real
+# goenv-init does: it adds the shims only when they are not already on PATH,
+# at the front for "front" and at the end otherwise.
+# It also creates two fake go commands: one in the goenv shims and one in
+# $BATS_TEST_TMPDIR/system, which stands for /opt/homebrew/bin.
+fake_goenv() {
+  mkdir -p "$HOME/.goenv/bin" "$HOME/.goenv/shims" "$BATS_TEST_TMPDIR/system"
   cat > "$HOME/.goenv/bin/goenv" <<'EOF'
 #!/bin/bash
-echo 'echo "init sees GOENV_PATH_ORDER=$GOENV_PATH_ORDER"'
+cat <<'INIT'
+echo "init sees GOENV_PATH_ORDER=$GOENV_PATH_ORDER"
+case ":$PATH:" in
+  *":$GOENV_ROOT/shims:"*) ;;
+  *) if [ "$GOENV_PATH_ORDER" = front ]; then PATH="$GOENV_ROOT/shims:$PATH"; else PATH="$PATH:$GOENV_ROOT/shims"; fi ;;
+esac
+INIT
 EOF
-  chmod +x "$HOME/.goenv/bin/goenv"
+  printf '#!/bin/sh\necho goenv-go\n' > "$HOME/.goenv/shims/go"
+  printf '#!/bin/sh\necho system-go\n' > "$BATS_TEST_TMPDIR/system/go"
+  chmod +x "$HOME/.goenv/bin/goenv" "$HOME/.goenv/shims/go" "$BATS_TEST_TMPDIR/system/go"
   ln -s "$REPO_ROOT/zsh/zshrc" "$HOME/.zshrc"
-  # env -u: the calling shell may already export the variable; drop it so the
-  # test proves that zsh/tools.zsh sets it.
-  run env -u GOENV_PATH_ORDER zsh -ic 'true'
+}
+
+# The calling shell may already export these variables (for example from
+# ~/.goenvrc). env -u removes them, so the tests prove what zsh/tools.zsh does.
+GOENV_CLEAN_ENV=(env -u GOENV_PATH_ORDER -u GOROOT -u GOPATH)
+
+@test "goenv init sees GOENV_PATH_ORDER=front, so goenv does not print the PATH warning" {
+  fake_goenv
+  run "${GOENV_CLEAN_ENV[@]}" zsh -ic 'true'
   [[ "$output" == *"init sees GOENV_PATH_ORDER=front"* ]] || false
+}
+
+@test "goenv go is found before the system go in a new shell" {
+  # Homebrew installs its own go in /opt/homebrew/bin (golangci-lint needs it).
+  fake_goenv
+  run "${GOENV_CLEAN_ENV[@]}" PATH="$BATS_TEST_TMPDIR/system:$STUB_BIN:/usr/bin:/bin" zsh -ic 'go'
+  [ "${lines[${#lines[@]}-1]}" = "goenv-go" ]
+}
+
+@test "goenv go is found first even when PATH already has the shims at the end" {
+  # A shell started from another shell (or a tmux pane) gets the parent's PATH.
+  # goenv init does not change PATH when the shims are already on it.
+  fake_goenv
+  run "${GOENV_CLEAN_ENV[@]}" PATH="$BATS_TEST_TMPDIR/system:$STUB_BIN:/usr/bin:/bin:$HOME/.goenv/shims" zsh -ic 'go'
+  [ "${lines[${#lines[@]}-1]}" = "goenv-go" ]
 }
 
 @test "claude runs through secret when secret is installed" {
