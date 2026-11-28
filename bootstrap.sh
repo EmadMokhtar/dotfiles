@@ -26,7 +26,7 @@ EOF
 
 DRY_RUN=0
 INSTALL_EXTRA=0
-VERBOSE=0
+BREW_VERBOSE=0
 SKIP_BREW=0
 SKIP_MACOS=0
 
@@ -34,7 +34,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --dry-run)  DRY_RUN=1 ;;
     --extra)    INSTALL_EXTRA=1 ;;
-    --verbose)  VERBOSE=1 ;;
+    --verbose)  BREW_VERBOSE=1 ;;
     --no-brew)  SKIP_BREW=1 ;;
     --no-macos) SKIP_MACOS=1 ;;
     --help|-h)  usage; exit 0 ;;
@@ -42,7 +42,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-export DRY_RUN INSTALL_EXTRA VERBOSE
+export DRY_RUN INSTALL_EXTRA BREW_VERBOSE
 
 if [ "$(id -u)" = "0" ]; then
   printf 'Do not run bootstrap.sh as root.\n' >&2
