@@ -17,6 +17,12 @@ load helpers
   [[ "$output" != *"pear-desktop"* ]] || false
   # browserosaurus was discontinued; Homebrew disabled the cask on 2026-08-30.
   [[ "$output" != *"browserosaurus"* ]] || false
+  # fonts used by Zed (editors/zed/settings.json) and the p10k prompt.
+  # grep -x matches whole lines only: font-jetbrains-mono must not match
+  # font-jetbrains-mono-nerd-font.
+  grep -qx font-ubuntu <<<"$output"
+  grep -qx font-jetbrains-mono <<<"$output"
+  grep -qx font-jetbrains-mono-nerd-font <<<"$output"
 }
 
 @test "Brewfile.extra parses" {

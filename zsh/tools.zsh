@@ -15,9 +15,20 @@ fi
 
 # ---- goenv: Go versions (installed by git clone in bootstrap) --------------
 export GOENV_ROOT="$HOME/.goenv"
+# Homebrew installs its own go (golangci-lint needs it) in /opt/homebrew/bin.
+# The goenv shims must come before it on PATH, or the shell uses the Homebrew
+# go instead of the goenv go. With "front", goenv init adds the shims at the
+# start of PATH and does not print its PATH warning.
+export GOENV_PATH_ORDER=front
 if [[ -d "$GOENV_ROOT/bin" ]]; then
   path_prepend "$GOENV_ROOT/bin"
   eval "$(goenv init -)"
+  # goenv init does not change PATH when the shims are already on it, for
+  # example in a shell started from another shell. zprofile may have put
+  # /opt/homebrew/bin before them. Remove the shims from PATH and add them
+  # again at the start.
+  path=("${(@)path:#$GOENV_ROOT/shims}")
+  path_prepend "$GOENV_ROOT/shims"
   [[ -n "$GOROOT" ]] && path_prepend "$GOROOT/bin"
   [[ -n "$GOPATH" ]] && path_append "$GOPATH/bin"
 fi
