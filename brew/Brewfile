@@ -60,6 +60,7 @@ brew "jakehilborn/jakehilborn/displayplacer"   # set display layout from the CLI
 # ---- fonts -----------------------------------------------------------------
 cask "font-jetbrains-mono"
 cask "font-jetbrains-mono-nerd-font"           # icons for the p10k prompt
+cask "font-ubuntu"                             # Zed UI font
 
 # ---- apps ------------------------------------------------------------------
 cask "1password"

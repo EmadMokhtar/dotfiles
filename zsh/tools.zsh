@@ -15,6 +15,9 @@ fi
 
 # ---- goenv: Go versions (installed by git clone in bootstrap) --------------
 export GOENV_ROOT="$HOME/.goenv"
+# Put the goenv shims first on PATH. Homebrew installs its own go (golangci-lint
+# needs it) in /opt/homebrew/bin; without this, that go wins over goenv.
+export GOENV_PATH_ORDER=front
 if [[ -d "$GOENV_ROOT/bin" ]]; then
   path_prepend "$GOENV_ROOT/bin"
   eval "$(goenv init -)"

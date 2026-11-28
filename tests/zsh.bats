@@ -44,6 +44,23 @@ setup() { make_sandbox; }
   [ "$(printf '%s\n' "$output" | grep -c '\.docker/bin$')" -eq 1 ]
 }
 
+@test "goenv init runs with GOENV_PATH_ORDER=front" {
+  # Homebrew installs its own go (golangci-lint needs it). goenv must put its
+  # shims before /opt/homebrew/bin, or the Homebrew go wins and goenv warns.
+  # The fake goenv prints the value that its init code would see.
+  mkdir -p "$HOME/.goenv/bin"
+  cat > "$HOME/.goenv/bin/goenv" <<'EOF'
+#!/bin/bash
+echo 'echo "init sees GOENV_PATH_ORDER=$GOENV_PATH_ORDER"'
+EOF
+  chmod +x "$HOME/.goenv/bin/goenv"
+  ln -s "$REPO_ROOT/zsh/zshrc" "$HOME/.zshrc"
+  # env -u: the calling shell may already export the variable; drop it so the
+  # test proves that zsh/tools.zsh sets it.
+  run env -u GOENV_PATH_ORDER zsh -ic 'true'
+  [[ "$output" == *"init sees GOENV_PATH_ORDER=front"* ]] || false
+}
+
 @test "claude runs through secret when secret is installed" {
   ln -s "$REPO_ROOT/zsh/zshrc" "$HOME/.zshrc"
   stub secret
