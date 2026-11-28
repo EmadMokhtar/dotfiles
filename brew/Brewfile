@@ -9,7 +9,6 @@ tap "codecrafters-io/tap", trusted: true
 tap "gentleman-programming/tap", trusted: true
 tap "hashicorp/tap", trusted: true
 tap "jakehilborn/jakehilborn", trusted: true
-tap "pear-devs/pear", trusted: true
 
 # ---- CLI tools --------------------------------------------------------------
 brew "autojump"          # j <dir>: jump to a directory you visited before
@@ -87,7 +86,6 @@ cask "ngrok"
 cask "obsidian"
 cask "ollama-app"
 cask "onedrive"
-cask "pear-devs/pear/pear-desktop"             # YouTube Music app; not an official cask, comes from the pear-devs/pear tap
 cask "proton-mail"
 cask "proton-mail-bridge"
 cask "protonvpn"

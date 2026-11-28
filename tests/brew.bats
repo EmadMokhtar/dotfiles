@@ -9,14 +9,12 @@ load helpers
   # terraform moved to the hashicorp/tap tap; it is no longer in homebrew-core
   [[ "$output" == *"hashicorp/tap/terraform"* ]] || false
   [[ "$output" != *$'\nterraform\n'* ]] || false
-  # YouTube Music comes from the pear-devs/pear tap, not an official cask.
-  # The app moved from th-ch/youtube-music to pear-devs/pear-desktop, and the
-  # old th-ch/homebrew-youtube-music tap repository was deleted. `brew bundle
-  # list` prints casks by their short name only (never tap-qualified, unlike
-  # formulae), so the observable proof is that the tap itself is declared.
-  [[ "$output" == *"pear-devs/pear"* ]] || false
-  [[ "$output" == *"pear-desktop"* ]] || false
-  [[ "$output" != *"th-ch/youtube-music"* ]] || false
+  # YouTube Music was removed. Its old th-ch/youtube-music tap was deleted,
+  # and the new pear-devs/pear cask has no checksum and turns off the macOS
+  # quarantine check, so it is not installed from here.
+  [[ "$output" != *"youtube-music"* ]] || false
+  [[ "$output" != *"pear-devs/pear"* ]] || false
+  [[ "$output" != *"pear-desktop"* ]] || false
   # browserosaurus was discontinued; Homebrew disabled the cask on 2026-08-30.
   [[ "$output" != *"browserosaurus"* ]] || false
 }
