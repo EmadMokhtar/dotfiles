@@ -53,7 +53,7 @@ re-running keeps everything in the Brewfile current.
 | `secrets/` | `secrets.map.example` — template for the secrets map (the real map is not in git) |
 | `lib/` | Bootstrap helpers (`common.sh`, `link.sh`, `steps.sh`) sourced by `bootstrap.sh` |
 | `tests/` | bats tests for the bootstrap scripts |
-| `docs/` | Design spec and plan this bootstrap was built from |
+| `docs/` | Design specs and plans (`superpowers/`), decision records for later changes (`adr/`) |
 | `links.txt` | Which repo file is symlinked where |
 
 ## Machine-specific values
