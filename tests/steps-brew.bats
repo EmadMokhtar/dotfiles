@@ -57,7 +57,7 @@ setup() {
   stub brew
   step_brew_bundle
   [ "$(calls_matching 'brew trust --taps anomalyco/tap')" -eq 1 ]
-  [ "$(calls_matching 'brew trust --taps')" -eq 6 ]
+  [ "$(calls_matching 'brew trust --taps')" -eq 5 ]
   local trust_line bundle_line
   trust_line="$(grep -n 'brew trust --taps' "$CALL_LOG" | head -n1 | cut -d: -f1)"
   bundle_line="$(grep -n 'brew bundle --file' "$CALL_LOG" | head -n1 | cut -d: -f1)"
@@ -86,7 +86,7 @@ setup() {
 }
 
 @test "step_brew_bundle also trusts taps from Brewfile.extra when INSTALL_EXTRA=1" {
-  # Sandbox a DOTFILES_ROOT/brew/ dir: real Brewfile (6 taps) + an extra
+  # Sandbox a DOTFILES_ROOT/brew/ dir: real Brewfile (5 taps) + an extra
   # Brewfile.extra carrying one more tap, to prove the loop reads both files
   # only when INSTALL_EXTRA=1.
   local dotfiles_root="$BATS_TEST_TMPDIR/dotfiles"
@@ -97,7 +97,7 @@ setup() {
   stub brew
   DOTFILES_ROOT="$dotfiles_root" INSTALL_EXTRA=1 step_brew_bundle
   [ "$(calls_matching 'brew trust --taps example/extra-tap')" -eq 1 ]
-  [ "$(calls_matching 'brew trust --taps')" -eq 7 ]
+  [ "$(calls_matching 'brew trust --taps')" -eq 6 ]
 }
 
 @test "step_brew_bundle returns 1 when brew bundle fails" {

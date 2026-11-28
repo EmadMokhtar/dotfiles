@@ -9,7 +9,6 @@ tap "codecrafters-io/tap", trusted: true
 tap "gentleman-programming/tap", trusted: true
 tap "hashicorp/tap", trusted: true
 tap "jakehilborn/jakehilborn", trusted: true
-tap "th-ch/youtube-music", trusted: true
 
 # ---- CLI tools --------------------------------------------------------------
 brew "autojump"          # j <dir>: jump to a directory you visited before
@@ -67,7 +66,6 @@ cask "1password"
 cask "1password-cli"
 cask "balenaetcher"
 cask "betterdisplay"
-cask "browserosaurus"
 cask "calibre"
 cask "chatgpt"
 cask "claude"
@@ -101,6 +99,5 @@ cask "utm"
 cask "visual-studio-code"
 cask "vlc"
 cask "whatsapp"
-cask "th-ch/youtube-music/youtube-music"       # not an official cask; comes from the th-ch/youtube-music tap
 cask "zed"
 cask "zoom"
