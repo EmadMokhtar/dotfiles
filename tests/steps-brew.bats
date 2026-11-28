@@ -10,6 +10,8 @@ setup() {
   # step_brew_bundle calls sudo -v to keep a sudo session alive across the
   # bundle run; stub it so tests never prompt for a real password.
   stub sudo
+  # A value from the developer's shell must not change the default tests.
+  unset BREW_VERBOSE
   . "$REPO_ROOT/lib/common.sh"
   . "$REPO_ROOT/lib/link.sh"
   . "$REPO_ROOT/lib/steps.sh"
@@ -60,6 +62,21 @@ setup() {
   trust_line="$(grep -n 'brew trust --taps' "$CALL_LOG" | head -n1 | cut -d: -f1)"
   bundle_line="$(grep -n 'brew bundle --file' "$CALL_LOG" | head -n1 | cut -d: -f1)"
   [ "$trust_line" -lt "$bundle_line" ] || false
+}
+
+@test "step_brew_bundle passes --verbose to every brew bundle call when BREW_VERBOSE=1" {
+  stub brew
+  BREW_VERBOSE=1 INSTALL_EXTRA=1 step_brew_bundle
+  [ "$(calls_matching "brew bundle --file $REPO_ROOT/brew/Brewfile --verbose$")" -eq 1 ]
+  [ "$(calls_matching "brew bundle --file $REPO_ROOT/brew/Brewfile.extra --verbose$")" -eq 1 ]
+}
+
+@test "step_brew_bundle does not pass --verbose by default, even with VERBOSE=1 set" {
+  stub brew
+  # VERBOSE is a common name in other tools; only BREW_VERBOSE turns this on.
+  VERBOSE=1 INSTALL_EXTRA=1 step_brew_bundle
+  [ "$(calls_matching 'brew bundle')" -eq 2 ]
+  [ "$(calls_matching '--verbose')" -eq 0 ]
 }
 
 @test "step_brew_bundle also installs Brewfile.extra when INSTALL_EXTRA=1" {
