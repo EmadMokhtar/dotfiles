@@ -29,6 +29,7 @@ and the App Store yourself; the script does not handle logins.
 |---|---|
 | `--dry-run` | Print every action; change nothing. Run this first. |
 | `--extra` | Also install `brew/Brewfile.extra` (Elgato, Steinberg, IK Multimedia, REAPER, ...). |
+| `--verbose` | Pass `--verbose` to `brew bundle`, so you see each download and install as it runs. Without it, a first install shows no progress for a long time. |
 | `--no-brew` | Skip Homebrew and `brew bundle` (fast re-link of configs). |
 | `--no-macos` | Skip `macos/defaults.sh`. |
 
@@ -178,6 +179,10 @@ Tests run in a temporary `HOME` with fake `brew`, `git`, `defaults`,
   `HOMEBREW_DOWNLOAD_CONCURRENCY=1` to avoid `hdiutil: Resource busy`
   failures. If a cask still fails, run `brew install --cask --adopt <name>`
   for it.
+- `brew bundle` prints an "Installing <name>" line for every package at the
+  start, then installs them all in one batch with no output. On a new machine
+  this can look frozen on the last line for a long time. Run with `--verbose`
+  to see the progress.
 - iTerm2 rewrites `iterm2/com.googlecode.iterm2.plist` on quit. Review its
   diff before committing — it can carry machine-specific state you did not
   mean to check in.

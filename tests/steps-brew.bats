@@ -62,6 +62,20 @@ setup() {
   [ "$trust_line" -lt "$bundle_line" ] || false
 }
 
+@test "step_brew_bundle passes --verbose to every brew bundle call when VERBOSE=1" {
+  stub brew
+  VERBOSE=1 INSTALL_EXTRA=1 step_brew_bundle
+  [ "$(calls_matching "brew bundle --file $REPO_ROOT/brew/Brewfile --verbose$")" -eq 1 ]
+  [ "$(calls_matching "brew bundle --file $REPO_ROOT/brew/Brewfile.extra --verbose$")" -eq 1 ]
+}
+
+@test "step_brew_bundle does not pass --verbose by default" {
+  stub brew
+  INSTALL_EXTRA=1 step_brew_bundle
+  [ "$(calls_matching 'brew bundle')" -eq 2 ]
+  [ "$(calls_matching '--verbose')" -eq 0 ]
+}
+
 @test "step_brew_bundle also installs Brewfile.extra when INSTALL_EXTRA=1" {
   stub brew
   INSTALL_EXTRA=1 step_brew_bundle

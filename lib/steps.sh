@@ -5,6 +5,8 @@
 
 BREW_BIN="${BREW_BIN:-/opt/homebrew/bin/brew}"
 INSTALL_EXTRA="${INSTALL_EXTRA:-0}"
+# 1 = pass --verbose to brew bundle (set by ./bootstrap.sh --verbose).
+VERBOSE="${VERBOSE:-0}"
 HOMEBREW_INSTALLER="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 # Set to 0 in tests: bats itself runs without a tty on stdin.
 BOOTSTRAP_REQUIRE_TTY="${BOOTSTRAP_REQUIRE_TTY:-1}"
@@ -85,9 +87,19 @@ step_brew_bundle() {
   # Homebrew >= 6 fetches/verifies cask downloads concurrently, which makes
   # concurrent DMG mounts collide ("hdiutil: attach failed - Resource busy").
   # Serialise downloads so casks do not race each other.
-  run_cmd env HOMEBREW_DOWNLOAD_CONCURRENCY=1 brew bundle --file "$DOTFILES_ROOT/brew/Brewfile" || status=1
+  #
+  # brew bundle installs the whole Brewfile in one batch and hides its output,
+  # so a long run looks frozen. VERBOSE=1 adds --verbose to show each download
+  # and install as it happens. The ${a[@]+"${a[@]}"} form expands an empty
+  # array to nothing; bash 3.2 would call a plain "${a[@]}" unbound under
+  # set -u.
+  local -a verbose_flag=()
+  if [ "$VERBOSE" = "1" ]; then
+    verbose_flag=(--verbose)
+  fi
+  run_cmd env HOMEBREW_DOWNLOAD_CONCURRENCY=1 brew bundle --file "$DOTFILES_ROOT/brew/Brewfile" ${verbose_flag[@]+"${verbose_flag[@]}"} || status=1
   if [ "$INSTALL_EXTRA" = "1" ]; then
-    run_cmd env HOMEBREW_DOWNLOAD_CONCURRENCY=1 brew bundle --file "$DOTFILES_ROOT/brew/Brewfile.extra" || status=1
+    run_cmd env HOMEBREW_DOWNLOAD_CONCURRENCY=1 brew bundle --file "$DOTFILES_ROOT/brew/Brewfile.extra" ${verbose_flag[@]+"${verbose_flag[@]}"} || status=1
   fi
 
   # Single exit path: stop the keep-alive loop (if we started one) on both
