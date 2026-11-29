@@ -12,8 +12,9 @@ Every pull request that Claude creates should get a code review at high effort, 
 subagent (a helper agent that starts with none of the current conversation). A written rule
 depends on Claude remembering it.
 
-A hook entry for this existed only in the live `~/.claude/settings.json`. A new machine got
-the script from the repo but never ran it.
+Before #4, the hook entry existed only in the live `~/.claude/settings.json` on this Mac. A
+new machine would not get it. #4 committed the script and its entry in
+`claude/settings.json` together.
 
 ## Decision
 
@@ -31,8 +32,9 @@ and `create`, in that order, counts.
 
 - **A rule in `CLAUDE.md` only.** Rejected: nothing triggers it; it depends on Claude
   remembering.
-- **A hook that runs the review itself.** Rejected: a review takes minutes and the hook has a
-  10-second timeout. The Claude session already has the tools to start a subagent.
+- **A hook that runs the review itself.** Not chosen. The pull request says only that the
+  hook never runs a review itself. *(Inferred: a review takes minutes and the hook has a
+  10-second timeout, while the Claude session can already start a subagent.)*
 - **Match the text `gh pr create` anywhere (first version, #4).** Rejected in #7: a
   `gh pr edit` whose heredoc body mentioned the command also printed a PR URL, so it queued a
   review of a PR that was not new.

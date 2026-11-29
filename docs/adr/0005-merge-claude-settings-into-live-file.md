@@ -44,11 +44,12 @@ renames it over the live file.
 ## Alternatives considered
 
 - **Keep the symlink.** Rejected: the two tools replace it, so it does not survive.
-- **Copy the repo file over the live file on each run.** Rejected: it removes the tools'
-  hooks and every local change, such as a model picked with `/model`.
-- **Two-way merge (live file and repo file only).** Rejected: without the saved base, it
+- **Copy the repo file over the live file on each run.** *(Inferred: it would remove the
+  tools' hooks and every local change, such as a model picked with `/model`. The pull
+  request keeps both, but does not name this option.)*
+- **Two-way merge (live file and repo file only).** *(Inferred: without the saved base, it
   cannot tell "deleted locally" from "new in the repo", or "changed locally" from "changed in
-  the repo".
+  the repo". The pull request does not name this option.)*
 - **Commit the tools' hooks to the repo.** Rejected: they hold machine paths and versions.
 - **A dotfile manager such as chezmoi.** Not chosen: the bootstrap design uses plain `bash`
   and symlinks, with no stow or chezmoi.
@@ -65,4 +66,5 @@ renames it over the live file.
   iTerm2's Claude Code integration again adds them back.
 - The step reads the live file, merges, then renames a new file over it. A tool that writes
   the file in that short window loses its write until its next start.
-- 84 lines of `jq` and 24 tests to maintain.
+- A `jq` merge program (`lib/claude-settings-merge.jq`) and its tests
+  (`tests/claude-settings.bats`) to maintain.

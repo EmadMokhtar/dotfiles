@@ -21,8 +21,9 @@ subagent runs on Sonnet.
 ## Alternatives considered
 
 - **Keep it only in the live file.** Rejected: a new machine would not get it.
-- **Set `model:` in each agent definition.** Not chosen: it covers only the agents whose
-  definition this repo controls. Plugin agents and Agent calls choose their own model.
+- **Set `model:` in each agent definition.** Not discussed in the pull request. *(Inferred:
+  it would cover only the agents whose definition this repo controls. Plugin agents and
+  Agent calls choose their own model.)*
 
 ## Consequences
 

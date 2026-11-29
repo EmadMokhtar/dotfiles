@@ -32,5 +32,7 @@ is off by default: `bootstrap.sh` sets `BREW_VERBOSE=0` before it reads the flag
 
 - The default run is unchanged.
 - With `--verbose`, each download and install shows as it happens.
-- macOS ships bash 3.2. With `set -u`, it fails on an empty array, so the code uses the
-  `${verbose_flag[@]+"${verbose_flag[@]}"}` form.
+- macOS ships bash 3.2. Under `set -u` (treat an unset variable as an error), bash 3.2 also
+  treats an empty array as unset. Bootstrap does not set `-u`, but the PR #9 dry run did.
+  The code uses the `${verbose_flag[@]+"${verbose_flag[@]}"}` form, so it keeps working if
+  a caller turns `-u` on.
