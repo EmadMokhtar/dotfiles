@@ -29,5 +29,9 @@ alias dk="docker"
 alias open-claude-work='open "$HOME/Applications/Claude Work.app"'
 alias open-claude-personal='open "/Applications/Claude.app"'
 
+# Claude Code in the terminal: the work account uses its own config folder
+# (own login, settings, and CLAUDE.md). Plain `claude` stays personal.
+alias claude-work='CLAUDE_CONFIG_DIR="$HOME/.claude-work" claude'
+
 # fabric (AI prompt tool) installed as a single binary
 [[ -x "$HOME/Applications/fabric" ]] && alias fabric="$HOME/Applications/fabric"
