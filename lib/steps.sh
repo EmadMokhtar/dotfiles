@@ -5,6 +5,8 @@
 
 BREW_BIN="${BREW_BIN:-/opt/homebrew/bin/brew}"
 INSTALL_EXTRA="${INSTALL_EXTRA:-0}"
+# 1 = pass --verbose to brew bundle (set by ./bootstrap.sh --verbose).
+BREW_VERBOSE="${BREW_VERBOSE:-0}"
 HOMEBREW_INSTALLER="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
 # Set to 0 in tests: bats itself runs without a tty on stdin.
 BOOTSTRAP_REQUIRE_TTY="${BOOTSTRAP_REQUIRE_TTY:-1}"
@@ -85,9 +87,19 @@ step_brew_bundle() {
   # Homebrew >= 6 fetches/verifies cask downloads concurrently, which makes
   # concurrent DMG mounts collide ("hdiutil: attach failed - Resource busy").
   # Serialise downloads so casks do not race each other.
-  run_cmd env HOMEBREW_DOWNLOAD_CONCURRENCY=1 brew bundle --file "$DOTFILES_ROOT/brew/Brewfile" || status=1
+  #
+  # brew bundle installs the whole Brewfile in one batch and hides its output,
+  # so a long run looks frozen. BREW_VERBOSE=1 adds --verbose to show each
+  # download and install as it happens. The ${a[@]+"${a[@]}"} form expands an
+  # empty array to nothing; bash 3.2 would call a plain "${a[@]}" unbound
+  # under set -u.
+  local -a verbose_flag=()
+  if [ "$BREW_VERBOSE" = "1" ]; then
+    verbose_flag=(--verbose)
+  fi
+  run_cmd env HOMEBREW_DOWNLOAD_CONCURRENCY=1 brew bundle --file "$DOTFILES_ROOT/brew/Brewfile" ${verbose_flag[@]+"${verbose_flag[@]}"} || status=1
   if [ "$INSTALL_EXTRA" = "1" ]; then
-    run_cmd env HOMEBREW_DOWNLOAD_CONCURRENCY=1 brew bundle --file "$DOTFILES_ROOT/brew/Brewfile.extra" || status=1
+    run_cmd env HOMEBREW_DOWNLOAD_CONCURRENCY=1 brew bundle --file "$DOTFILES_ROOT/brew/Brewfile.extra" ${verbose_flag[@]+"${verbose_flag[@]}"} || status=1
   fi
 
   # Single exit path: stop the keep-alive loop (if we started one) on both
@@ -164,6 +176,83 @@ step_secrets_map() {
   run_cmd mkdir -p -m 700 "$dir" || return 1
   run_cmd install -m 600 "$DOTFILES_ROOT/secrets/secrets.map.example" "$map" || return 1
   log_ok "$verb $map"
+}
+
+# ---- 6c. Claude Code settings: merge the repo base into the live file --------
+# ~/.claude/settings.json is a regular file, not a link. Tools such as the
+# StreamDeck plugin and iTerm2 add their own hooks by renaming a new file over
+# it, which replaces a link. The repo keeps only portable settings. They are
+# merged in with a three-way merge (rules in lib/claude-settings-merge.jq): the
+# base applied last time, saved in ~/.claude/.dotfiles-settings-base.json,
+# shows which values were changed locally and which entries the repo dropped.
+# The tools' own entries stay.
+# CLAUDE_SETTINGS_BASE overrides the base file (used by tests).
+
+# is_json_object <file> — the file holds exactly one JSON object. An empty
+# file counts as an empty object.
+is_json_object() {
+  jq -se 'length == 0 or (length == 1 and (.[0] | type) == "object")' "$1" >/dev/null 2>&1
+}
+
+# save_claude_base <base> <state> — remember the base that was just applied.
+save_claude_base() {
+  cmp -s "$1" "$2" || cp "$1" "$2"
+}
+
+step_claude_settings() {
+  local base="${CLAUDE_SETTINGS_BASE:-$DOTFILES_ROOT/claude/settings.json}"
+  local live="$HOME/.claude/settings.json"
+  local state="$HOME/.claude/.dotfiles-settings-base.json"
+  local anc=/dev/null merged changed tmp
+  command -v jq >/dev/null 2>&1 ||
+    { log_err "jq is not installed; install it (brew install jq), then run again"; return 1; }
+  is_json_object "$base" || { log_err "$base is not one JSON object"; return 1; }
+  if [ -f "$state" ]; then
+    if is_json_object "$state"; then
+      anc="$state"
+    else
+      log_warn "$state is not valid; merging as if no base was applied before"
+    fi
+  fi
+
+  if [ -e "$live" ]; then
+    is_json_object "$live" ||
+      { log_err "$live is not one JSON object; fix it by hand, then run again"; return 1; }
+    merged="$(jq -n --slurpfile live "$live" --slurpfile base "$base" --slurpfile anc "$anc" \
+      --arg home "$HOME" -f "$DOTFILES_ROOT/lib/claude-settings-merge.jq")" || return 1
+    if [ ! -L "$live" ] && [ "$(jq -S . "$live")" = "$(jq -S . <<< "$merged")" ]; then
+      log_skip "$live already up to date"
+      [ "$DRY_RUN" = "1" ] || save_claude_base "$base" "$state" || return 1
+      return 0
+    fi
+    changed="$(jq -rn --slurpfile old "$live" --argjson new "$merged" '
+      ($old[0] // {}) as $o
+      | [(($o | keys_unsorted) + ($new | keys_unsorted) | unique)[] as $k
+         | select($o[$k] != $new[$k]) | $k] | join(", ")')" || return 1
+  else
+    merged="$(jq . "$base")" || return 1
+    changed="new file"
+  fi
+
+  if [ "$DRY_RUN" = "1" ]; then
+    printf '  [dry-run] update %s (%s)\n' "$live" "${changed:-replace link with a file}"
+    return 0
+  fi
+  mkdir -p "$HOME/.claude" || return 1
+  # Back up the content. -L follows an old link to the file it points to.
+  if [ -e "$live" ]; then
+    mkdir -p "$BACKUP_DIR/.claude" || return 1
+    cp -L "$live" "$BACKUP_DIR/.claude/settings.json" || return 1
+  fi
+  # Write a new file next to the old one, then rename it over the old one.
+  # The rename replaces an old link instead of writing into the repo through it.
+  tmp="$(mktemp "$HOME/.claude/.settings.json.XXXXXX")" || return 1
+  if ! { printf '%s\n' "$merged" > "$tmp" && mv -f "$tmp" "$live"; }; then
+    rm -f "$tmp"
+    return 1
+  fi
+  save_claude_base "$base" "$state" || return 1
+  log_ok "updated $live (${changed:-replaced link with a file})"
 }
 
 # ---- 7. iTerm2: load preferences from the repo -------------------------------

@@ -29,6 +29,7 @@ and the App Store yourself; the script does not handle logins.
 |---|---|
 | `--dry-run` | Print every action; change nothing. Run this first. |
 | `--extra` | Also install `brew/Brewfile.extra` (Elgato, Steinberg, IK Multimedia, REAPER, ...). |
+| `--verbose` | Pass `--verbose` to `brew bundle`, so you see each download and install as it runs. Without it, a first install shows no progress for a long time. |
 | `--no-brew` | Skip Homebrew and `brew bundle` (fast re-link of configs). |
 | `--no-macos` | Skip `macos/defaults.sh`. |
 
@@ -52,13 +53,43 @@ re-running keeps everything in the Brewfile current.
 | `secrets/` | `secrets.map.example` — template for the secrets map (the real map is not in git) |
 | `lib/` | Bootstrap helpers (`common.sh`, `link.sh`, `steps.sh`) sourced by `bootstrap.sh` |
 | `tests/` | bats tests for the bootstrap scripts |
-| `docs/` | Design spec and plan this bootstrap was built from |
+| `docs/` | Design specs and plans (`superpowers/`), decision records for later changes (`adr/`) |
 | `links.txt` | Which repo file is symlinked where |
 
 ## Machine-specific values
 
 Copy `zsh/local.zsh.example` to `~/.config/zsh/local.zsh` and edit. It is
 sourced last and never committed.
+
+## Claude Code settings
+
+`~/.claude/settings.json` is a normal file, not a symlink. Tools such as the
+StreamDeck plugin and iTerm2 add their own hooks to it by writing a new file
+over it, which would replace a symlink. `claude/settings.json` holds only the
+portable settings, and bootstrap merges them into the live file with a
+three-way merge. It compares both files with the base it applied last time,
+saved in `~/.claude/.dotfiles-settings-base.json`, to see who changed what:
+
+- Keys that only the live file has stay, for example a tool's hooks.
+- A value you changed on this machine (for example with `/model`) stays.
+  A value you did not change gets the repo's new value.
+- A hook or plugin removed from the repo, or a hook whose matcher or command
+  changed, is removed from the live file, unless you changed it locally.
+- A hook with the same matcher and commands is replaced, not added twice.
+  `~/x`, `$HOME/x`, `${HOME}/x` and `/Users/me/x` count as the same path.
+- The first run on a machine has no saved base, so the repo wins for values
+  both files set.
+
+Bootstrap prints which keys it changed and saves the old file in
+`~/.dotfiles-backup/<time>/`. The rules are in `lib/claude-settings-merge.jq`.
+A change made only in the live file does not go back to the repo. Copy it into
+`claude/settings.json` by hand if every machine should have it.
+
+Moving from the old symlink: on a machine where `~/.claude/settings.json` was
+still a link to the repo, the iTerm2 `cc-status` hooks are no longer in the
+repo, so they disappear. Turn iTerm2's Claude Code integration on again to add
+them back. The old file content is in git history (`git show
+<old-commit>:claude/settings.json`).
 
 ## Secrets
 
@@ -148,6 +179,10 @@ Tests run in a temporary `HOME` with fake `brew`, `git`, `defaults`,
   `HOMEBREW_DOWNLOAD_CONCURRENCY=1` to avoid `hdiutil: Resource busy`
   failures. If a cask still fails, run `brew install --cask --adopt <name>`
   for it.
+- `brew bundle` prints an "Installing <name>" line for every package at the
+  start, then installs them all in one batch with no output. On a new machine
+  this can look frozen on the last line for a long time. Run with `--verbose`
+  to see the progress.
 - iTerm2 rewrites `iterm2/com.googlecode.iterm2.plist` on quit. Review its
   diff before committing — it can carry machine-specific state you did not
   mean to check in.

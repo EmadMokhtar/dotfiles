@@ -22,6 +22,14 @@ setup() {
   [ "$status" -eq 0 ]
   [[ "$output" == *"Usage:"* ]] || false
   [[ "$output" == *"--dry-run"* ]] || false
+  [[ "$output" == *"--verbose"* ]] || false
+}
+
+@test "--verbose passes --verbose to brew bundle" {
+  run "$REPO_ROOT/bootstrap.sh" --verbose --extra --no-macos
+  [ "$status" -eq 0 ]
+  [ "$(calls_matching "brew bundle --file $REPO_ROOT/brew/Brewfile --verbose$")" -eq 1 ]
+  [ "$(calls_matching "brew bundle --file $REPO_ROOT/brew/Brewfile.extra --verbose$")" -eq 1 ]
 }
 
 @test "unknown flag exits 2" {

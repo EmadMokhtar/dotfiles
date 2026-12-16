@@ -10,6 +10,8 @@ setup() {
   # step_brew_bundle calls sudo -v to keep a sudo session alive across the
   # bundle run; stub it so tests never prompt for a real password.
   stub sudo
+  # A value from the developer's shell must not change the default tests.
+  unset BREW_VERBOSE
   . "$REPO_ROOT/lib/common.sh"
   . "$REPO_ROOT/lib/link.sh"
   . "$REPO_ROOT/lib/steps.sh"
@@ -55,11 +57,26 @@ setup() {
   stub brew
   step_brew_bundle
   [ "$(calls_matching 'brew trust --taps anomalyco/tap')" -eq 1 ]
-  [ "$(calls_matching 'brew trust --taps')" -eq 6 ]
+  [ "$(calls_matching 'brew trust --taps')" -eq 5 ]
   local trust_line bundle_line
   trust_line="$(grep -n 'brew trust --taps' "$CALL_LOG" | head -n1 | cut -d: -f1)"
   bundle_line="$(grep -n 'brew bundle --file' "$CALL_LOG" | head -n1 | cut -d: -f1)"
   [ "$trust_line" -lt "$bundle_line" ] || false
+}
+
+@test "step_brew_bundle passes --verbose to every brew bundle call when BREW_VERBOSE=1" {
+  stub brew
+  BREW_VERBOSE=1 INSTALL_EXTRA=1 step_brew_bundle
+  [ "$(calls_matching "brew bundle --file $REPO_ROOT/brew/Brewfile --verbose$")" -eq 1 ]
+  [ "$(calls_matching "brew bundle --file $REPO_ROOT/brew/Brewfile.extra --verbose$")" -eq 1 ]
+}
+
+@test "step_brew_bundle does not pass --verbose by default, even with VERBOSE=1 set" {
+  stub brew
+  # VERBOSE is a common name in other tools; only BREW_VERBOSE turns this on.
+  VERBOSE=1 INSTALL_EXTRA=1 step_brew_bundle
+  [ "$(calls_matching 'brew bundle')" -eq 2 ]
+  [ "$(calls_matching '--verbose')" -eq 0 ]
 }
 
 @test "step_brew_bundle also installs Brewfile.extra when INSTALL_EXTRA=1" {
@@ -69,7 +86,7 @@ setup() {
 }
 
 @test "step_brew_bundle also trusts taps from Brewfile.extra when INSTALL_EXTRA=1" {
-  # Sandbox a DOTFILES_ROOT/brew/ dir: real Brewfile (6 taps) + an extra
+  # Sandbox a DOTFILES_ROOT/brew/ dir: real Brewfile (5 taps) + an extra
   # Brewfile.extra carrying one more tap, to prove the loop reads both files
   # only when INSTALL_EXTRA=1.
   local dotfiles_root="$BATS_TEST_TMPDIR/dotfiles"
@@ -80,7 +97,7 @@ setup() {
   stub brew
   DOTFILES_ROOT="$dotfiles_root" INSTALL_EXTRA=1 step_brew_bundle
   [ "$(calls_matching 'brew trust --taps example/extra-tap')" -eq 1 ]
-  [ "$(calls_matching 'brew trust --taps')" -eq 7 ]
+  [ "$(calls_matching 'brew trust --taps')" -eq 6 ]
 }
 
 @test "step_brew_bundle returns 1 when brew bundle fails" {

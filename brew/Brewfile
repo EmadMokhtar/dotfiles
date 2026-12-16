@@ -9,7 +9,6 @@ tap "codecrafters-io/tap", trusted: true
 tap "gentleman-programming/tap", trusted: true
 tap "hashicorp/tap", trusted: true
 tap "jakehilborn/jakehilborn", trusted: true
-tap "th-ch/youtube-music", trusted: true
 
 # ---- CLI tools --------------------------------------------------------------
 brew "autojump"          # j <dir>: jump to a directory you visited before
@@ -26,6 +25,7 @@ brew "gnupg"
 brew "golang-migrate"    # database migrations for Go
 brew "golangci-lint"
 brew "helm"
+brew "jq"                # JSON tool; bootstrap and the Claude hooks need it
 brew "just"              # command runner
 brew "lsusb"
 brew "lychee"            # link checker
@@ -59,13 +59,13 @@ brew "jakehilborn/jakehilborn/displayplacer"   # set display layout from the CLI
 # ---- fonts -----------------------------------------------------------------
 cask "font-jetbrains-mono"
 cask "font-jetbrains-mono-nerd-font"           # icons for the p10k prompt
+cask "font-ubuntu"                             # Zed UI font
 
 # ---- apps ------------------------------------------------------------------
 cask "1password"
 cask "1password-cli"
 cask "balenaetcher"
 cask "betterdisplay"
-cask "browserosaurus"
 cask "calibre"
 cask "chatgpt"
 cask "claude"
@@ -99,6 +99,5 @@ cask "utm"
 cask "visual-studio-code"
 cask "vlc"
 cask "whatsapp"
-cask "th-ch/youtube-music/youtube-music"       # not an official cask; comes from the th-ch/youtube-music tap
 cask "zed"
 cask "zoom"
